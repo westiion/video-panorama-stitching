@@ -1,10 +1,10 @@
-"""강의 7. 열벡터 기준 H는 첫 프레임에서 다음 프레임으로 향한다."""
+"""강의 7 pp. 39–41, 49–59. 인접 프레임의 투영 변환 추정."""
 
 import numpy as np
 
 
 def project_points(H, points):
-    """(N,2) 좌표를 변환한다. 무한원점은 NaN으로 표시한다."""
+    """H로 (N,2) 점을 투영해 좌표를 반환한다. 분모가 작으면 NaN이다."""
     q = np.asarray(points) @ H[:, :2].T + H[:, 2]
     return np.divide(
         q[:, :2],
@@ -15,7 +15,7 @@ def project_points(H, points):
 
 
 def normalize_points(p):
-    """중심을 원점으로 옮기고 평균 거리를 √2로 만드는 좌표와 T를 반환한다."""
+    """점 배열을 중심화해 평균 거리가 √2인 좌표와 행렬 T를 반환한다."""
     center = p.mean(0)
     distance = np.linalg.norm(p - center, axis=1).mean()
     if distance < 1e-12:
@@ -26,7 +26,7 @@ def normalize_points(p):
 
 
 def compute_dlt(src, dst, normalize=True):
-    """N≥4개 대응점에서 Ah=0을 풀어 3×3 H를 구한다."""
+    """대응점 네 쌍 이상에서 DLT로 3×3 H를 구한다."""
     a, b = np.asarray(src, float), np.asarray(dst, float)
     if len(a) < 4 or a.shape != b.shape:
         raise ValueError("대응점 4쌍 이상 필요")
@@ -36,6 +36,7 @@ def compute_dlt(src, dst, normalize=True):
     p = np.c_[a, np.ones(len(a))]
     A = np.zeros((2 * len(a), 9))
     A[::2, :3] = A[1::2, 3:6] = p
+    # 대응점마다 목표 x, y에 해당하는 두 행을 차례로 쌓는다.
     A[:, 6:] = (-b[:, :, None] * p[:, None, :]).reshape(-1, 3)
     # AᵀA의 최소 고유벡터와 같다. 8×9일 때만 완전한 V가 필요하다.
     _, s, Vt = np.linalg.svd(A, full_matrices=len(a) == 4)
@@ -50,13 +51,13 @@ def compute_dlt(src, dst, normalize=True):
 
 
 def reprojection_error(H, src, dst):
-    """대응점별 픽셀 거리를 반환한다."""
+    """H와 두 점 배열에서 픽셀 거리 배열을 구한다. 비유한 값은 무한대로 둔다."""
     e = np.linalg.norm(project_points(H, src) - dst, axis=1)
     return np.where(np.isfinite(e), e, np.inf)
 
 
 def ransac(src, dst, iterations=500, threshold=3, seed=0, normalize=True, refit=True):
-    """최적 표본과 최종 모델, 각각의 오차와 inlier 마스크를 보관한다."""
+    """두 점 배열에서 최적 표본과 최종 모델의 H, 오차, 마스크 및 최적 회차를 반환한다."""
     src, dst = np.asarray(src, float), np.asarray(dst, float)
     if len(src) < 4 or src.shape != dst.shape:
         raise ValueError("매칭 4쌍 이상 필요")

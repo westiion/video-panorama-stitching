@@ -1,4 +1,4 @@
-"""강의 6. 단방향 최근접 매칭."""
+"""강의 6 pp. 93–95. 최근접 이웃과 거리비를 이용한 단방향 매칭."""
 
 import numpy as np
 
@@ -16,6 +16,7 @@ def match_features(a, b, ratio_threshold=0.75):
         best = d.argmin(1)
         rows = np.arange(len(block))
         if ratio_threshold is not None:
+            # 열 순서가 바뀌므로 최근접 인덱스는 앞에서 따로 저장한다.
             d.partition(1, axis=1)
             first, second = np.sqrt(d[:, :2].clip(0)).T
             rows = rows[(second > 0) & (first < ratio_threshold * second)]

@@ -1,11 +1,11 @@
-"""과제 확장. 인접 변환을 공통 좌표계로 연결한다."""
+"""강의 7의 두 영상 변환을 과제 §2.2의 다중 프레임으로 확장한다."""
 
 import numpy as np
 from .homography import project_points
 
 
 def chain_homographies(pairs, reference="middle"):
-    """N-1개 H로부터 기준 프레임으로 가는 N개 G를 반환한다."""
+    """인접 변환 N−1개를 기준 프레임으로 향하는 변환 N개로 연결한다."""
     n = len(pairs) + 1
     r = {"middle": n // 2, "first": 0}.get(reference, reference)
     if not isinstance(r, int) or not 0 <= r < n:
@@ -14,12 +14,13 @@ def chain_homographies(pairs, reference="middle"):
     for i in range(r - 1, -1, -1):
         G[i] = G[i + 1] @ pairs[i]
     for i in range(r + 1, n):
+        # 기준 오른쪽에서는 인접 변환의 방향을 뒤집는다.
         G[i] = G[i - 1] @ np.linalg.inv(pairs[i - 1])
     return G
 
 
 def compute_canvas_bounds(shapes, G, max_pixels=24000000):
-    """모서리 전체를 포함할 (높이,너비)와 음수 좌표 보정 T를 구한다."""
+    """영상 크기 목록과 변환에서 캔버스 (높이, 너비)와 이동 행렬 T를 구한다."""
     corners = []
     for shape, H in zip(shapes, G):
         h, w = shape[:2]

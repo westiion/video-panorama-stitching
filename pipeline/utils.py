@@ -1,10 +1,10 @@
-"""강의 3~5. 좌표는 오른쪽 +x, 아래 +y, 배열은 [y,x]."""
+"""강의 3–5. 필터링, 미분 및 보간을 공유한다. 배열 인덱스는 [y, x]다."""
 
 import numpy as np
 
 
 def correlate(image, kernel):
-    """홀수 커널을 뒤집지 않고 반사 패딩 위에서 이동한다."""
+    """2차원 영상과 홀수 커널의 교차상관을 입력 크기로 반환한다."""
     k = np.asarray(kernel, np.float32)
     h, w = k.shape
     padded = np.pad(image, ((h // 2,) * 2, (w // 2,) * 2), mode="reflect")
@@ -13,7 +13,7 @@ def correlate(image, kernel):
 
 
 def gaussian(image, sigma, radius=None):
-    """합이 1인 가우시안을 두 축으로 분리해 계산한다."""
+    """입력 영상을 합이 1인 가우시안으로 두 축에 걸쳐 평활화한다."""
     if sigma <= 0:
         raise ValueError("sigma는 양수여야 합니다")
     r = int(np.ceil(3 * sigma)) if radius is None else radius
@@ -23,13 +23,13 @@ def gaussian(image, sigma, radius=None):
 
 
 def gradient(image):
-    """Sobel 편미분 Ix, Iy를 반환한다."""
+    """회색 영상에서 오른쪽과 아래 방향의 Sobel 미분을 반환한다."""
     k = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]]) / 8
     return correlate(image, k), correlate(image, k.T)
 
 
 def polar(x, y):
-    """크기와 시계 방향 각도(도)를 구한다."""
+    """두 미분 성분을 크기와 시계 방향 각도(도)로 변환한다."""
     return np.hypot(x, y), np.degrees(np.arctan2(y, x)) % 360
 
 

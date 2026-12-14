@@ -1,4 +1,4 @@
-"""강의 3, 7. 픽셀의 색과 할당 여부를 분리한다."""
+"""강의 3 pp. 20–30, 강의 7 pp. 30–35. 원본 영상을 캔버스에 투영한다."""
 
 import numpy as np
 from .utils import sample, neighbors
@@ -6,7 +6,7 @@ from .homography import project_points
 
 
 def mapped(shape, H):
-    """메모리 제한을 위해 평탄화한 픽셀 좌표를 구간별로 변환한다."""
+    """격자와 H에서 유효한 평탄 인덱스와 변환된 x, y를 묶음별로 생성한다."""
     h, w = shape[:2]
     for start in range(0, h * w, 65536):
         ids = np.arange(start, min(start + 65536, h * w))
@@ -16,7 +16,7 @@ def mapped(shape, H):
 
 
 def inverse_warp(image, H, canvas_shape, interpolation="bilinear"):
-    """역투영한 좌표가 원본 픽셀 중심 범위 안인 곳만 채운다."""
+    """캔버스를 역투영해 보간 영상과 원본 범위 마스크를 반환한다."""
     h, w = image.shape[:2]
     out = np.zeros(canvas_shape + image.shape[2:], np.float32)
     mask = np.zeros(canvas_shape, bool)
@@ -29,7 +29,7 @@ def inverse_warp(image, H, canvas_shape, interpolation="bilinear"):
 
 
 def forward_warp(image, H, canvas_shape, interpolation="bilinear", return_counts=False):
-    """과제 비교용 splatting. counts는 양의 가중치를 보낸 픽셀 수다."""
+    """원본을 H로 분배해 영상과 마스크를 반환한다. 선택 시 기여 횟수도 반환한다."""
     h, w = canvas_shape
     out = np.zeros(canvas_shape + image.shape[2:], np.float32)
     weights = np.zeros(canvas_shape, np.float32)
@@ -40,6 +40,7 @@ def forward_warp(image, H, canvas_shape, interpolation="bilinear", return_counts
         for i, j, a in neighbors(x, y, interpolation):
             ok = (i >= 0) & (i < w) & (j >= 0) & (j < h) & (a > 0)
             pos = j[ok], i[ok]
+            # 같은 출력 위치가 반복되어도 기여를 모두 누적한다.
             np.add.at(weights, pos, a[ok])
             np.add.at(
                 out, pos, values[ok] * (a[ok, None] if image.ndim == 3 else a[ok])

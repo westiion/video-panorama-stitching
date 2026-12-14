@@ -1,12 +1,13 @@
-"""Lecture 6 p.86~91 및 과제의 공간 회전. E1b 개선은 포함하지 않는다."""
+"""강의 6 pp. 86–91 및 과제 §2.2. 회전 격자를 사용하는 기본 SIFT 기술자."""
 
 import numpy as np
 from .utils import gradient, polar, sample
 
 
 def histogram(mag, angle, bins):
-    """각 행에서 가장 가까운 방향 중심에 크기를 누적한다."""
+    """크기와 각도의 각 행을 bins개 방향별 크기 합으로 변환한다."""
     index = np.floor(angle * bins / 360 + 0.5).astype(int) % bins
+    # 행마다 빈 번호를 옮겨 한 번의 bincount로 독립 집계한다.
     index += np.arange(len(mag))[:, None] * bins
     return np.bincount(index.ravel(), mag.ravel(), minlength=len(mag) * bins).reshape(
         -1, bins
@@ -14,7 +15,7 @@ def histogram(mag, angle, bins):
 
 
 def describe(points, pyramid):
-    """검출 결과를 받아 유효한 점 (N,5)과 같은 순서의 기술자 (N,128)를 반환한다."""
+    """점과 피라미드에서 유효점 (N,5)과 행이 대응하는 기술자 (N,128)를 구한다."""
     desc = np.zeros((len(points), 128), np.float32)
     v, u = np.mgrid[:16, :16].reshape(2, -1) - 7.5
     for o, s in np.unique(points[:, 2:4].astype(int), axis=0):
@@ -36,6 +37,7 @@ def describe(points, pyramid):
             cx, cy = x[idx, None], y[idx, None]
 
             def patch(a, b):
+                """격자 위치에서 미분을 보간해 크기와 각도를 구한다."""
                 return polar(sample(gx, a, b), sample(gy, a, b))
 
             mag, angle = patch(cx + u, cy + v)
@@ -45,6 +47,7 @@ def describe(points, pyramid):
             mag, angle = patch(cx + c * u - t * v, cy + t * u + c * v)
 
             def cells(a):
+                """격자를 셀 행·셀 열 순으로 바꿔 한 행에 16개 표본을 모은다."""
                 return (
                     a.reshape(-1, 4, 4, 4, 4).transpose(0, 1, 3, 2, 4).reshape(-1, 16)
                 )
