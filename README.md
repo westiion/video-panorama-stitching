@@ -1,1 +1,3 @@
-# video-panorama-stitching
+# Video Panorama Stitching
+
+스마트폰 영상에서 추출한 프레임을 직접 구현한 컴퓨터 비전 파이프라인으로 정합해 파노라마를 만들고, 각 단계의 선택과 결과를 비교하는 프로젝트입니다.

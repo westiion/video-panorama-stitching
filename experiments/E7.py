@@ -1,0 +1,1 @@
+"""Frame-interval comparison experiment."""
