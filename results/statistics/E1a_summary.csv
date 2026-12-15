@@ -1,0 +1,9 @@
+﻿condition,factor,detector,pairs,evaluated,matches_sum,inliers_sum,inliers_mean,inlier_ratio,cp_mean_px,correct_sum,correct_mean,precision
+adjacent,,harris,3,3,1031,575,191.66666666666666,0.5577109602327837,7.381092180768501,,,
+adjacent,,sift,3,3,1243,488,162.66666666666666,0.3925985518905873,7.084296390226953,,,
+downscale,1.5,harris,4,4,313,,,,,128,32.0,0.40894568690095845
+downscale,1.5,sift,4,4,781,,,,,179,44.75,0.22919334186939821
+downscale,2.0,harris,4,4,153,,,,,31,7.75,0.20261437908496732
+downscale,2.0,sift,4,4,1997,,,,,1420,355.0,0.7110665998998498
+downscale,3.0,harris,4,4,100,,,,,6,1.5,0.06
+downscale,3.0,sift,4,4,764,,,,,95,23.75,0.1243455497382199

@@ -81,7 +81,9 @@ def progress(stage, i, data):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--set", type=int, choices=[1, 2], required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--set", type=int, choices=[1, 2])
+    mode.add_argument("--experiment", choices=["E1a"], help="Set 1 검출기 비교 (조건 고정)")
     parser.add_argument("--frames", type=Path)
     parser.add_argument("--detector", choices=["sift", "harris"], default="sift")
     parser.add_argument(
@@ -101,6 +103,11 @@ def main():
     parser.add_argument("--no-normalize", dest="normalize", action="store_false")
     parser.add_argument("--no-refit", dest="refit", action="store_false")
     args = vars(parser.parse_args())
+    if args.pop("experiment") == "E1a":
+        from experiments.E1a import run
+
+        run()
+        return
     name = "set" + str(args.pop("set"))
     folder = args.pop("frames") or Path("data/frames") / name
     paths = sorted(

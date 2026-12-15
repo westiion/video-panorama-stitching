@@ -29,7 +29,22 @@ python main.py --set 2
 | --band | 전체 | 0, 10, 50, 200 등 픽셀 단위 |
 | --frames | data/frames/set번호 | 별도 추출 폴더 |
 
-원본 영상 간격은 extract_frames.py의 --every로 정한다. 간격별로 -o를 분리하고 main.py의 --frames에 해당 경로를 넣는다. 실험 자동 실행은 아직 지원하지 않는다.
+원본 영상 간격은 extract_frames.py의 --every로 정한다. 간격별로 -o를 분리하고 main.py의 --frames에 해당 경로를 넣는다.
+
+## E1a 검출기 비교
+
+프로젝트 루트에서 requirements.txt를 설치한 Python 환경으로 실행한다. 그림 생성에는 Pillow 10.1 이상을 사용한다.
+
+```bash
+python main.py --experiment E1a
+```
+
+- Set 1의 `data/frames/set1/frame_000.jpg` ~ `frame_003.jpg`와 `data/check_points/set1.json`이 필요하다. 파노라마 옵션은 적용하지 않는다. 재실행 시 E1a 결과만 갱신한다.
+- 각 검출기의 기본 피라미드에서 공통 SIFT 기술자를 계산하고 단방향 L2 거리비 0.75로 매칭한다. 좌표와 인덱스는 describe가 반환한 유효점 기준이다.
+- 인접 쌍은 RANSAC 500회, 3 px 미만, seed 0, 정규화와 재추정 활성화 후 최종 Inlier를 센다. 이는 정답 매칭의 근사치다. 수동점은 추정 후 전방 재투영 평균 거리 계산에만 사용한다.
+- 축소본은 test_pairs.downscaled_copy로 만들고 correct_matches로 축소본 기준 2 px 미만을 판정한다. SIFT의 correct_octave_gap은 정답 중 원본 옥타브 번호에서 축소본 번호를 뺀 값별 개수다.
+- [상세 CSV](results/statistics/E1a.csv)는 입력별 검출 수와 유효 기술자 수, 파라미터, 판정값을 담는다. [집계 CSV](results/statistics/E1a_summary.csv)의 개수 평균은 평가된 쌍별 산술평균이고 비율은 개수 합을 매칭 수 합으로 나눈다. 분모가 0이거나 해당하지 않는 값은 공란이다. 모델 추정 실패 시 status에 기록하고 해당 쌍은 집계에서 제외한다.
+- [그림 폴더](results/figures/E1a)의 PNG는 개수 비교, JPG는 쌍별 매칭이다. 위쪽은 Harris, 아래쪽은 SIFT다. 초록색은 정답 또는 Inlier, 분홍색은 오답 또는 Outlier다. 전체 개수를 표시하고 선은 각각 최대 24개와 10개를 seed 0으로 추출한다. 축소본은 그림에서만 같은 폭으로 표시한다.
 
 ## 함수와 좌표
 
