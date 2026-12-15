@@ -1,0 +1,36 @@
+Set 2 | 최종 MOV 기본 검증 | 한국 시간
+작업 폴더  C:\Develop\video-panorama-stitching\video-panorama-stitching
+실행 환경  C:\Develop\video-panorama-stitching\video-panorama-stitching\.venv\Scripts\python.exe | Python 3.12.14, NumPy 2.3.5, OpenCV 5.1.0
+입력  data/videos/set2.mov  32,736,740바이트 | SHA-256 60baee92e6cfe1db253671e5dc341af984e0391e23a256f7fbdbc8e6d64c5e73
+제공 스크립트  extract_frames.py | SHA-256 89ab91a5187d27e604e14280e7c16521ee471334be4d2ce25e716535f0c30fc8
+이전 실행 기록  logs/archive/2026-12-14/set2.txt (2026-12-14)
+
+[프레임 추출] 2026-12-15T13:12:21+09:00
+python extract_frames.py data/videos/set2.mov --set 2 -o data/frames/set2
+Video: 1920x1080, 30.0 fps, 486 frames (16.2 s), Set 2
+Sharpness: median 2136, sharp frames 486/486
+Removed 2 frames left from an earlier run in data/frames/set2/
+Kept 2 frames (overlap 0.6) -> data/frames/set2/frame_000.jpg ...  long side 1280 px
+
+The capture is within Section 2.1.
+프레임 추출 종료 코드 0 | 경과 11.77초 | 2026-12-15T13:12:33+09:00
+
+[기본 파이프라인] 2026-12-15T13:13:00+09:00
+python main.py --set 2
+0 검출/기술 2576 2524
+1 검출/기술 2666 2605
+0 매칭 271
+0 inliers 100 H [[ 1.11596012e+00 -2.84628945e-02 -1.32381753e+02]
+ [ 5.95401735e-02  1.05328048e+00 -2.97348758e+01]
+ [ 9.62304516e-05 -3.63129264e-05  1.00000000e+00]]
+캔버스 (779, 1437)
+results\panoramas\set2.jpg
+기본 파이프라인 종료 코드 0 | 경과 3.43초 | 2026-12-15T13:13:03+09:00
+
+[한국어 검증 요약 | 위 내용은 명령별 표준 출력과 오류 출력]
+프레임 추출 성공. 1920×1080 가로, 30.00 fps, 486프레임, 16.20초. 선명 판정 486/486. 추출 경고 없음.
+중첩 목표 60%, 긴 변 1280픽셀. 원본 번호 0, 476을 1280×720 JPG 2장으로 저장했다. manifest.csv 486행과 summary.json의 선택 목록이 일치했다.
+기존 720p·24 fps 경고는 12월 14일의 set2.mp4에서 발생했다. 이번 set2.mov에는 나타나지 않았다. Set 2에서는 제공 스크립트가 회전각과 회전 속도를 검사하지 않는다.
+기본 파이프라인 정상 종료. 기준 1번(원본 476번), 매칭 271쌍 중 최종 인라이어 100쌍(36.9%). 오류나 실행 경고 없음.
+결과 results/panoramas/set2.jpg를 다시 열어 너비 1,437 × 높이 779픽셀을 확인했다.
+육안 확인 결과, 원거리 아파트의 외곽선은 비교적 이어지지만 중앙의 난간 지지대가 반투명하게 겹치고 가로등 윤곽이 갈라진다. 노트북은 대부분 사라지고 화면 상단과 하단에 검은 여백이 남는다. 깊이에 따라 이동량이 달라 하나의 호모그래피로는 전경과 배경이 동시에 맞지 않는다.

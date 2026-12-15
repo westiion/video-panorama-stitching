@@ -1,0 +1,55 @@
+Python 3.12.14, NumPy 2.3.5, OpenCV 5.1.0
+python extract_frames.py data/videos/set1.mov --set 1 -o data/frames/set1
+Video: 1920x1080, 30.0 fps, 464 frames (15.5 s), Set 1
+Sweep: about 72 deg   Panning speed: median 4.9 deg/s, fastest 10% 5.9 deg/s
+Sharpness: median 1913, sharp frames 464/464
+Kept 4 frames (overlap 0.6) -> data/frames/set1/frame_000.jpg ...  long side 1280 px
+
+The capture is within Section 2.1.
+Exit 0 in 15.53s
+python main.py --set 1
+0 검출/기술 2937 2883
+1 검출/기술 2624 2559
+0 매칭 382
+0 inliers 170 H [[ 1.97272651e+00 -6.17949573e-03 -1.08610259e+03]
+ [ 2.77246454e-01  1.66181714e+00 -2.63374504e+02]
+ [ 7.47321771e-04 -1.47767261e-05  1.00000000e+00]]
+2 검출/기술 2361 2298
+1 매칭 285
+1 inliers 81 H [[ 1.82619745e+00 -1.74511696e-01 -9.62863890e+02]
+ [ 2.99339953e-01  1.51176551e+00 -2.34651585e+02]
+ [ 6.76664641e-04 -1.29494981e-04  1.00000000e+00]]
+3 검출/기술 2028 1971
+2 매칭 576
+2 inliers 237 H [[ 1.35569870e+00 -1.28236266e-01 -3.58834940e+02]
+ [ 1.33299494e-01  1.16964363e+00 -7.33997765e+01]
+ [ 2.86207010e-04 -5.23221142e-05  1.00000000e+00]]
+usage: main.py [-h] --set {1,2} [--frames FRAMES] [--detector {sift,harris}]
+               [--ratio RATIO] [--reference REFERENCE]
+               [--method {inverse,forward}]
+               [--interpolation {nearest,bilinear}] [--band BAND]
+               [--iterations ITERATIONS] [--threshold THRESHOLD] [--seed SEED]
+               [--no-normalize] [--no-refit]
+main.py: error: data\frames\set1 처리 실패 캔버스 크기 초과 25452.0 × 9698.0
+Exit 2 in 9.75s
+Python 3.12.14, NumPy 2.3.5, OpenCV 5.1.0
+python main.py --set 1 --reference 1
+0 검출/기술 2937 2883
+1 검출/기술 2624 2559
+0 매칭 382
+0 inliers 170 H [[ 1.97272651e+00 -6.17949573e-03 -1.08610259e+03]
+ [ 2.77246454e-01  1.66181714e+00 -2.63374504e+02]
+ [ 7.47321771e-04 -1.47767261e-05  1.00000000e+00]]
+2 검출/기술 2361 2298
+1 매칭 285
+1 inliers 81 H [[ 1.82619745e+00 -1.74511696e-01 -9.62863890e+02]
+ [ 2.99339953e-01  1.51176551e+00 -2.34651585e+02]
+ [ 6.76664641e-04 -1.29494981e-04  1.00000000e+00]]
+3 검출/기술 2028 1971
+2 매칭 576
+2 inliers 237 H [[ 1.35569870e+00 -1.28236266e-01 -3.58834940e+02]
+ [ 1.33299494e-01  1.16964363e+00 -7.33997765e+01]
+ [ 2.86207010e-04 -5.23221142e-05  1.00000000e+00]]
+캔버스 (2014, 4978)
+results\panoramas\set1.jpg
+Exit 0 in 40.83s

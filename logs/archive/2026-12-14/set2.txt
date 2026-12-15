@@ -1,0 +1,20 @@
+Python 3.12.14, NumPy 2.3.5, OpenCV 5.1.0
+python extract_frames.py data/videos/set2.mp4 --set 2 -o data/frames/set2
+Video: 1280x720, 24.0 fps, 471 frames (19.6 s), Set 2
+Sharpness: median 1069, sharp frames 471/471
+Kept 2 frames (overlap 0.6) -> data/frames/set2/frame_000.jpg ...  long side 1280 px
+
+Warnings:
+  - The resolution is 1280x720. Section 2.1 asks for 1080p or higher.
+  - The frame rate is 24.0 fps. Section 2.1 asks for 30 fps, and the frame intervals in E7 assume it.
+Exit 0 in 10.08s
+python main.py --set 2
+0 검출/기술 2349 2266
+1 검출/기술 2372 2268
+0 매칭 228
+0 inliers 44 H [[ 1.06005352e+00  7.77614521e-03 -8.80957601e+01]
+ [ 3.21297998e-02  1.07122512e+00  1.31420679e+01]
+ [ 2.40967835e-05  2.11533369e-04  1.00000000e+00]]
+캔버스 (720, 1369)
+results\panoramas\set2.jpg
+Exit 0 in 8.89s
