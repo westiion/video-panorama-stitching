@@ -154,6 +154,37 @@ Set 1의 네 프레임에 SIFT V2, 거리비 0.6, 정규화와 재추정, RANSAC
 
 실행하면 E5 통계 및 이미지를 갱신한다. frames 안의 f3_D.png는 Frame 3의 D 결과다. 대응하는 f3_D_mask.png는 팔레트 인덱스 0 배경, 1 Hole, 2 영역 밖 채움, 3 영역 안 채움을 기록한다.
 
+## E6 Alpha Blending 비교
+
+```powershell
+python -m unittest experiments.test_e6
+python main.py --experiment E6
+```
+
+E5의 D 조건에서 저장한 8비트 PNG와 팔레트 마스크 4쌍 및 E5_geometry.json이 필요하다. 입력이 없으면 먼저 E5를 실행한다. Frame 0부터 3까지 순서대로 합성하며 0, 10, 50, 200 px 및 전체 중첩 폭을 비교한다. E6 실행은 E6 CSV와 그림만 갱신한다.
+
+[단계별 통계](results/statistics/E6.csv) · [방식별 집계](results/statistics/E6_summary.csv) · [파노라마와 확대 비교](results/figures/E6/) · [평가 기준과 관찰](logs/E6.md)
+
+## E7 Frame Interval
+
+원본 영상에서 E7 전용 JPEG와 manifest를 준비하고 수동 검증점 도구를 연다. 이미 추출했다면 첫 명령은 생략할 수 있다.
+
+```powershell
+python -m experiments.e7_frames
+python tools/select_checkpoints.py --e7
+python tools/select_checkpoints.py --e7 --check
+```
+
+왼쪽 원본 240과 오른쪽 원본 463에서 같은 지점을 차례대로 5쌍 선택한다. 저장 1 / 1이 표시되면 data/check_points/E7.json에 자동 저장된다. 기존 Set 1·2는 기본 모드로 계속 사용한다.
+
+5쌍을 저장한 뒤 전체 비교를 실행한다.
+
+```powershell
+python main.py --experiment E7
+```
+
+[실험 결과 및 평가 기준](logs/E7.md) · [프레임 목록](data/frames/E7/manifest.csv) · [간격 그림](results/figures/E7/intervals.png) · [상세 CSV](results/statistics/E7.csv) · [집계 CSV](results/statistics/E7_summary.csv) · [파노라마 비교](results/figures/E7/panoramas.jpg)
+
 ## 함수와 좌표
 
 run_pipeline은 BGR uint8 배열 목록을 받아 float32 파노라마와 bool 마스크를 반환한다. detector_params 딕셔너리로 검출 설정을 전달하고 descriptor 인자로 기본 describe와 동일한 인터페이스의 함수를 지정할 수 있다.

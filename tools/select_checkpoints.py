@@ -28,15 +28,24 @@ Point = tuple[int | float, int | float]
 Row = tuple[int | float, ...]
 
 
-def key(i):
-    return f"{i}-{i+1}"
+E7_PAIRS = (("E7", 240),)
 
 
-def read_frames(data):
+def right_frame(group, i):
+    return 463 if group == "E7" else i+1
+
+
+def key(i, group=None):
+    return f"{i}-{right_frame(group, i)}"
+
+
+def read_frames(data, e7=False):
     frames = {}
-    for group, n in ((1, 4), (2, 2)):
-        for i in range(n):
-            path = data / "frames" / f"set{group}" / f"frame_{i:03d}.jpg"
+    groups = (("E7", (240, 463)),) if e7 else ((1, range(4)), (2, range(2)))
+    for group, indices in groups:
+        for i in indices:
+            folder = "E7" if e7 else f"set{group}"
+            path = data / "frames" / folder / f"frame_{i:03d}.jpg"
             with Image.open(path) as image:
                 if image.size != (W, H):
                     raise ValueError(f"{path}\n이미지 크기가 {W}×{H}이 아닙니다.")
@@ -69,10 +78,10 @@ def validate_rows(rows):
 class Store:
     """Preserve all other pairs and commit only complete records."""
     def __init__(self, data, group):
-        self.path = data / "check_points" / f"set{group}.json"
+        self.path = data / "check_points" / ("E7.json" if group=="E7" else f"set{group}.json")
         self.raw = self.read()
         self.records = {}
-        self.valid = {key(i) for g, i in PAIRS if g == group}
+        self.valid = {key(i,g) for g, i in PAIRS + E7_PAIRS if g == group}
         if self.raw is not None:
             try:
                 records = json.loads(self.raw.decode("utf-8-sig"), object_pairs_hook=unique_keys)
@@ -174,16 +183,17 @@ class Draft:
 
 
 class Session:
-    def __init__(self, data):
-        self.files = {g: Store(data, g) for g in (1, 2)}
-        self.drafts = [Draft(self.files[g].records.get(key(i), ())) for g, i in PAIRS]
+    def __init__(self, data, e7=False):
+        self.pairs = E7_PAIRS if e7 else PAIRS
+        self.files = {g: Store(data, g) for g in dict(self.pairs)}
+        self.drafts = [Draft(self.files[g].records.get(key(i,g), ())) for g, i in self.pairs]
         self.index = self.next_open(-1)
         if self.index is None:
             self.index = 0
 
     def next_open(self, start):
-        for step in range(1, len(PAIRS)+1):
-            i = (start + step) % len(PAIRS)
+        for step in range(1, len(self.pairs)+1):
+            i = (start + step) % len(self.pairs)
             if not self.drafts[i].saved or self.drafts[i].dirty:
                 return i
         return None
@@ -196,8 +206,8 @@ class Session:
         d = self.current
         if len(d.rows) != COUNT or d.pending is not None:
             raise ValueError("좌우 대응점 5쌍을 완성하세요.")
-        group, i = PAIRS[self.index]
-        self.files[group].save(key(i), d.rows)
+        group, i = self.pairs[self.index]
+        self.files[group].save(key(i,group), d.rows)
         d.saved = d.rows
 
 
@@ -425,10 +435,10 @@ class Pane:
 
 
 class App:
-    def __init__(self, root, data=DATA):
+    def __init__(self, root, data=DATA, e7=False):
         self.root = root
-        self.session = Session(data)
-        self.images = read_frames(data)
+        self.session = Session(data, e7)
+        self.images = read_frames(data, e7)
         root.title("수동 검증점 선택  |  Video Panorama")
         root.configure(bg=BG)
         root.geometry(f"{min(1540, root.winfo_screenwidth()-60)}x"
@@ -439,7 +449,7 @@ class App:
         top.pack(fill="x", padx=16, pady=(12, 8))
         label(top, "수동 검증점", 21, bold=True).pack(side="left", padx=(0, 18))
         self.tabs = []
-        for j in range(len(PAIRS)):
+        for j in range(len(self.session.pairs)):
             b = button(top, "", lambda n=j: self.switch(n))
             b.pack(side="left", padx=3)
             self.tabs.append(b)
@@ -510,9 +520,9 @@ class App:
     def switch(self, index):
         self.session.current.edit = None
         self.session.index = index
-        group, i = PAIRS[index]
+        group, i = self.session.pairs[index]
         for side, pane in enumerate(self.panes):
-            pane.set_frame(group, i+side)
+            pane.set_frame(group, right_frame(group, i) if side else i)
         d = self.session.current
         self.notice("미저장 변경 있음" if d.dirty else
                     "저장된 점 검토 중" if d.saved else "왼쪽부터 직접 선택하세요.")
@@ -520,13 +530,13 @@ class App:
 
     def refresh(self):
         d = self.session.current
-        for j, ((group, i), draft, btn) in enumerate(zip(PAIRS, self.session.drafts, self.tabs)):
+        for j, ((group, i), draft, btn) in enumerate(zip(self.session.pairs, self.session.drafts, self.tabs)):
             active = j == self.session.index
             state = "*" if draft.dirty else ""
-            btn.config(text=f"Set {group}   {i}–{i+1}   {len(draft.rows)}/5{state}",
+            btn.config(text=f"Set {group}   {i}–{right_frame(group,i)}   {len(draft.rows)}/5{state}",
                        bg=ACCENT if active else BUTTON, fg=BG if active else TEXT)
         complete = sum(bool(item.saved) for item in self.session.drafts)
-        self.progress.config(text=f"저장 {complete} / 4")
+        self.progress.config(text=f"저장 {complete} / {len(self.session.pairs)}")
         if d.edit is not None:
             i, side = d.edit
             hint = f"{i+1}번 수정  ·  {'오른쪽' if side else '왼쪽'} 이미지의 새 위치를 클릭하세요."
@@ -576,7 +586,7 @@ class App:
     def after_change(self, advance=False):
         d = self.session.current
         if len(d.rows) == COUNT and (d.dirty or advance):
-            group, i = PAIRS[self.session.index]
+            group, i = self.session.pairs[self.session.index]
             try:
                 if d.dirty:
                     self.session.commit()
@@ -588,9 +598,9 @@ class App:
             next_idx = self.session.next_open(self.session.index)
             if advance and next_idx is not None:
                 self.switch(next_idx)
-            msg = f"set{group}.json  {key(i)} 저장 완료"
+            msg = f"{self.session.files[group].path.name}  {key(i,group)} 저장 완료"
             if all(item.saved and not item.dirty for item in self.session.drafts):
-                msg += "  ·  전체 20쌍 완료"
+                msg += f"  ·  전체 {len(self.session.pairs)*COUNT}쌍 완료"
             self.notice(msg)
         else:
             self.notice("미저장 변경 있음" if d.dirty else "변경 사항 없음")
@@ -634,22 +644,23 @@ class App:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--e7", action="store_true", help="Set 1 원본 240과 463만 표시하고 E7.json에 저장")
     parser.add_argument("--check", action="store_true", help="입력 이미지와 저장 상태만 확인")
     args = parser.parse_args()
     if args.check:
         try:
-            frames, session = read_frames(DATA), Session(DATA)
+            frames, session = read_frames(DATA, args.e7), Session(DATA, args.e7)
         except (ValueError, OSError) as exc:
             parser.error(str(exc))
         print(f"입력 JPG {len(frames)}장 ({W}×{H})")
-        for (g, i), d in zip(PAIRS, session.drafts):
-            print(f"Set {g}  {key(i)}  {len(d.saved)}/{COUNT}")
+        for (g, i), d in zip(session.pairs, session.drafts):
+            print(f"Set {g}  {key(i,g)}  {len(d.saved)}/{COUNT}")
         return
     if sys.platform == "win32":
         ctypes.windll.user32.SetProcessDPIAware()
     root = tk.Tk()
     try:
-        App(root)
+        App(root, e7=args.e7)
     except (ValueError, OSError) as exc:
         root.withdraw()
         messagebox.showerror("검증점 도구를 열 수 없습니다", str(exc), parent=root)

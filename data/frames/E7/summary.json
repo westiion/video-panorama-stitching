@@ -1,0 +1,16 @@
+{
+  "source": "set1.mov",
+  "decoded": 464,
+  "fps": 30.019409100711666,
+  "unique_images": 94,
+  "intervals": [
+    5,
+    15,
+    30,
+    60
+  ],
+  "reference": 240,
+  "last": 463,
+  "long_side": 1280,
+  "jpeg_quality": 95
+}
