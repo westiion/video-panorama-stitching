@@ -83,7 +83,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--set", type=int, choices=[1, 2])
-    mode.add_argument("--experiment", choices=["E1a", "E1b", "E2", "E3"], help="Set 1 비교 실험")
+    mode.add_argument("--experiment", choices=["E1a", "E1b", "E2", "E3", "E4"], help="Set 1 비교 실험")
     parser.add_argument("--stage", choices=["baseline", "scale-adaptive", "trilinear",
                                            "ablation", "all"],
                         help="E1b 평가 단계")
@@ -123,6 +123,11 @@ def main():
         return
     if stage:
         parser.error("--stage는 E1b 전용입니다")
+    if experiment == "E4":
+        from experiments.E4 import run
+
+        run()
+        return
     if experiment == "E3":
         from experiments.E3 import run
 

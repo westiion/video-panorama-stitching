@@ -129,6 +129,18 @@ Set 1 인접 3쌍, SIFT V2, 거리비 0.6, seed 0, 500회, 3 px 미만으로 고
 
 실행 시 E3 CSV와 그림을 갱신하며 기존 E2.csv가 있으면 D와 거리비 0.6 결과를 대조한다.
 
+## E4 RANSAC 반복 횟수와 임계값
+
+```powershell
+python main.py --experiment E4
+```
+
+Set 1 인접 3쌍에서 SIFT V2, 거리비 0.6, 정규화와 재추정을 유지한다. 20·100·500회와 1·3·10 px의 조합마다 seed 0~9를 사용한다. 실행 시 E4 통계와 그림을 갱신한다. 시간은 RANSAC 및 재추정만 포함한다.
+
+[270회 상세](results/statistics/E4.csv) · [쌍별 10회 통계](results/statistics/E4_summary.csv) · [세 쌍 평균](results/statistics/E4_overall.csv) · [그림](results/figures/E4/) · [분석](logs/E4.md)
+
+표본분산은 각 쌍 안에서 ddof=1로 구한다. 전체 표의 avg_*_var는 세 쌍의 분산을 동일 가중 평균한 값이다.
+
 ## 함수와 좌표
 
 run_pipeline은 BGR uint8 배열 목록을 받아 float32 파노라마와 bool 마스크를 반환한다. detector_params 딕셔너리로 검출 설정을 전달하고 descriptor 인자로 기본 describe와 동일한 인터페이스의 함수를 지정할 수 있다.
