@@ -185,6 +185,17 @@ python main.py --experiment E7
 
 [실험 결과 및 평가 기준](logs/E7.md) · [프레임 목록](data/frames/E7/manifest.csv) · [간격 그림](results/figures/E7/intervals.png) · [상세 CSV](results/statistics/E7.csv) · [집계 CSV](results/statistics/E7_summary.csv) · [파노라마 비교](results/figures/E7/panoramas.jpg)
 
+## E8 Reference Frame
+
+E7의 60프레임 간격 이미지 9장을 준비한 뒤 실행한다. E7.csv에서 해당 구간의 인접 변환을 읽을 수 없으면 한 번 재계산하여 공유한다.
+
+```bash
+python main.py --experiment E8
+python -m unittest experiments.test_e8
+```
+
+원본 0과 240을 각각 기준으로 투영한다. 분모가 0을 통과하거나 불안정한 경우, 또는 2,400만 픽셀을 초과하면 워핑을 생략한다. [보고서](logs/E8.md) · [프레임별 CSV](results/statistics/E8.csv) · [집계 CSV](results/statistics/E8_summary.csv) · [결과 그림](results/figures/E8/)
+
 ## 함수와 좌표
 
 run_pipeline은 BGR uint8 배열 목록을 받아 float32 파노라마와 bool 마스크를 반환한다. detector_params 딕셔너리로 검출 설정을 전달하고 descriptor 인자로 기본 describe와 동일한 인터페이스의 함수를 지정할 수 있다.
