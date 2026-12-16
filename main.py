@@ -2,6 +2,7 @@
 
 import argparse
 from pathlib import Path
+from time import perf_counter
 import cv2
 import numpy as np
 from pipeline.detection import detect
@@ -24,6 +25,7 @@ def run_pipeline(
     detector_params=None,
     descriptor=describe,
     observe=None,
+    max_pixels=24_000_000,
     **options,
 ):
     """BGR 프레임 목록 → 파노라마, 유효 마스크. observe(단계,번호,데이터)로 중간값을 받는다."""
@@ -53,7 +55,7 @@ def run_pipeline(
         previous, previous_desc = points, desc
     G = chain_homographies(pairs, reference)
     emit("transforms", 0, G)
-    shape, T = compute_canvas_bounds([f.shape for f in frames], G)
+    shape, T = compute_canvas_bounds([f.shape for f in frames], G, max_pixels)
     emit("canvas", 0, (shape, T))
     for i, (image, g) in enumerate(zip(frames, G)):
         warped, valid = warp(image, T @ g, shape, method, interpolation)
@@ -87,26 +89,31 @@ def main():
     parser.add_argument("--stage", choices=["baseline", "scale-adaptive", "trilinear",
                                            "ablation", "all"],
                         help="E1b 평가 단계")
-    parser.add_argument("--frames", type=Path)
-    parser.add_argument("--detector", choices=["sift", "harris"], default="sift")
-    parser.add_argument(
-        "--ratio", type=lambda s: None if s == "off" else float(s), default=0.75
+    parser.add_argument("--preset", choices=["baseline", "final"])
+    tuning = parser.add_argument_group("Baseline", argument_default=argparse.SUPPRESS)
+    tuning.add_argument("--frames", type=Path)
+    tuning.add_argument("--detector", choices=["sift", "harris"])
+    tuning.add_argument(
+        "--ratio", type=lambda s: None if s == "off" else float(s)
     )
-    parser.add_argument(
-        "--reference", type=lambda s: int(s) if s.isdigit() else s, default="middle"
+    tuning.add_argument(
+        "--reference", type=lambda s: int(s) if s.isdigit() else s
     )
-    parser.add_argument("--method", choices=["inverse", "forward"], default="inverse")
-    parser.add_argument(
-        "--interpolation", choices=["nearest", "bilinear"], default="bilinear"
+    tuning.add_argument("--method", choices=["inverse", "forward"])
+    tuning.add_argument(
+        "--interpolation", choices=["nearest", "bilinear"]
     )
-    parser.add_argument("--band", type=int)
-    parser.add_argument("--iterations", type=int, default=500)
-    parser.add_argument("--threshold", type=float, default=3)
-    parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--no-normalize", dest="normalize", action="store_false")
-    parser.add_argument("--no-refit", dest="refit", action="store_false")
+    tuning.add_argument("--band", type=int)
+    tuning.add_argument("--iterations", type=int)
+    tuning.add_argument("--threshold", type=float)
+    tuning.add_argument("--seed", type=int)
+    tuning.add_argument("--no-normalize", dest="normalize", action="store_false")
+    tuning.add_argument("--no-refit", dest="refit", action="store_false")
     args = vars(parser.parse_args())
+    preset = args.pop("preset")
     experiment, stage = args.pop("experiment"), args.pop("stage")
+    if preset and experiment:
+        parser.error("--preset은 --set 전용입니다")
     if experiment == "E1b":
         if stage in (None, "all"):
             from experiments.e1b_ablation import run_all as run
@@ -169,15 +176,33 @@ def main():
         run()
         return
     name = "set" + str(args.pop("set"))
-    folder = args.pop("frames") or Path("data/frames") / name
-    paths = sorted(
-        (
-            p
-            for p in folder.glob("frame_*")
-            if p.suffix.lower() in (".jpg", ".png", ".jpeg")
-        ),
-        key=lambda p: int(p.stem[6:]),
-    )
+    trace = None
+    if preset == "final":
+        if args:
+            parser.error("Final은 고정 설정입니다. 개별 옵션은 Baseline에서 사용하세요.")
+        from final_preset import FINAL, Trace, extract_video
+        start = perf_counter()
+        try:
+            ids, paths, manifest = extract_video(name)
+        except (ValueError, OSError, cv2.error) as exc:
+            parser.error(f"{name} 추출 실패 {exc}")
+        folder = manifest.parent
+        trace = Trace(ids, manifest)
+        args = FINAL
+        print("frames", ids, "reference", trace.data["reference"])
+        ready = perf_counter()
+    else:
+        folder = args.pop("frames", None) or Path("data/frames") / name
+        paths = sorted(
+            (p for p in folder.glob("frame_*") if p.suffix.lower() in (".jpg", ".png", ".jpeg")),
+            key=lambda p: int(p.stem[6:]),
+        )
+
+    def observe(stage, i, data):
+        progress(stage, i, data)
+        if trace:
+            trace.observe(stage, i, data)
+
     frames = []
     for path in paths:
         image = cv2.imread(str(path))
@@ -185,10 +210,22 @@ def main():
             parser.error(f"읽기 실패 {path}")
         frames.append(image)
     try:
-        result, _ = run_pipeline(frames, observe=progress, **args)
+        result, _ = run_pipeline(frames, observe=observe, **args)
     except (ValueError, np.linalg.LinAlgError) as exc:
         parser.error(f"{folder} 처리 실패 {exc}")
-    output = Path("results/panoramas") / (name + ".jpg")
+    root = Path("results/panoramas")
+    if preset:
+        from final_preset import write_new
+        ext = ".png" if trace else ".jpg"
+        ok, encoded = cv2.imencode(ext, np.rint(result).clip(0, 255).astype(np.uint8))
+        if not ok:
+            parser.error(f"저장 실패 {name}")
+        output = write_new(root / preset / (name + ext), encoded.tobytes())
+        print(output)
+        if trace:
+            print(trace.save(output, ready-start, perf_counter()-ready))
+        return
+    output = root / (name + ".jpg")
     output.parent.mkdir(parents=True, exist_ok=True)
     if not cv2.imwrite(str(output), np.rint(result).clip(0, 255).astype(np.uint8)):
         parser.error(f"저장 실패 {output}")

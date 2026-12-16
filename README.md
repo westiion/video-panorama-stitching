@@ -2,21 +2,50 @@
 
 스마트폰 영상의 인접 프레임을 NumPy로 정합하고 한 장의 평면 파노라마로 합친다.
 
-## 실행
+## Baseline과 Final
+
+저장소 루트에서 Python 3.10 이상으로 실행한다. Final은 data/videos/set1.mov 또는 set2.mov만 있으면 실행할 수 있다. Baseline은 기존 자동 추출 폴더를 읽는다.
+
+```bash
+python -m pip install -r requirements.txt
+python main.py --set 1 --preset baseline
+python main.py --set 2 --preset baseline
+python main.py --set 1 --preset final
+python main.py --set 2 --preset final
+```
+
+|단계|Baseline|Final 및 선정 근거|
+|---|---|---|
+|입력|data/frames/set1 또는 set2|E7에서 검증점 평균 오차와 처리 시간이 가장 낮았던 60 간격에 마지막 장 포함. 1280×720 JPEG 품질 95|
+|검출·기술|SIFT, 기본 기술자|E1a 축소 매칭에서 우세한 SIFT와 E1b 전체 정답 수·정밀도가 가장 높은 V2. 스케일 적응 샘플링과 삼선형 보간 사용|
+|L2 최근접 매칭|0.75|E2에서 Inlier 비율이 가장 높은 0.6|
+|정규화·재추정|둘 다 사용|E3에서 평균 검증점 오차가 가장 낮은 조합 유지|
+|RANSAC|500회, 3px, seed 0|E4에서 세 쌍 모두 평균 오차가 가장 낮았던 500회, 10px. 재현용 seed 0|
+|기준·상한|중앙, 2,400만 px|E8에서 전체 투영이 유한한 중앙 인덱스 N // 2. 동일 상한 유지|
+|워핑|역방향 양선형|E5의 내부 빈 픽셀 방지와 소수 좌표 보간을 고려해 유지|
+|블렌딩|겹침 전체|E6에서 관찰한 잔상과 밝기 전환을 고려한 50px|
+
+명시한 baseline은 results/panoramas/baseline/에 JPG를 쓴다. final은 고정 설정으로 data/frames/final/set번호/에 JPEG와 manifest.csv, results/panoramas/final/에 PNG와 같은 이름의 JSON을 저장한다. 기존 파일과 내용이 다르면 _2부터 번호를 붙인다. 실행 시간도 JSON에 포함하므로 재실행 시 출력된 JSON 경로를 확인한다.
+
+두 Final PNG는 E8 B 및 E9와 픽셀·SHA-256이 일치했다. Baseline Set 1은 기존 캔버스 초과로 중단되며 Final Set 2의 시차에 따른 불일치는 남아 있다. [검증 기록](logs/final_pipeline.md) 참조.
+
+기존 E7~E9 자료가 있으면 `python -m validation.verify_final`로 최초 JSON 두 개를 대조한다. 재실행 파일은 명령 뒤에 해당 JSON 경로를 공백으로 구분해 지정한다. 실험별 실행 명령은 아래 E1a~E9 절에 있다.
+
+## 기존 실행 방식
 
 Python 3.10 이상에서 저장소 루트를 기준으로 실행한다. 이미 추출한 프레임이 있다면 추출 명령을 건너뛴다. 제공 스크립트는 출력 폴더의 이전 프레임을 교체한다.
 
 ```bash
 python -m pip install -r requirements.txt
-python extract_frames.py data/videos/set1.mp4 -o data/frames/set1
-python extract_frames.py data/videos/set2.mp4 --set 2 -o data/frames/set2
+python extract_frames.py data/videos/set1.mov -o data/frames/set1
+python extract_frames.py data/videos/set2.mov --set 2 -o data/frames/set2
 python main.py --set 1
 python main.py --set 2
 ```
 
 성공 시 results/panoramas/set1.jpg 또는 set2.jpg를 덮어쓴다. 실패 시 이전 결과가 남을 수 있다. 프레임별 특징점 수, 매칭 수, inlier 수와 H는 터미널에서 확인한다. 실패 기록을 보관하려면 PowerShell에서 `python main.py --set 2 *> logs/set2.txt`로 실행한다.
 
-## 파라미터
+## Baseline 파라미터
 
 | 옵션 | 기본값 | 선택 |
 |---|---|---|
