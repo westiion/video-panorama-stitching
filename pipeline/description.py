@@ -14,22 +14,61 @@ def histogram(mag, angle, bins):
     )
 
 
-def describe(points, pyramid):
-    """점과 피라미드에서 유효점 (N,5)과 행이 대응하는 기술자 (N,128)를 구한다."""
+def _linear_neighbors(position):
+    lower = np.floor(position).astype(int)
+    frac = position - lower
+    return ((lower, 1 - frac), (lower + 1, frac))
+
+
+def _spatial_votes():
+    # Positions in the canonical descriptor grid, independent of octave or scale.
+    y, x = (np.indices((16, 16)).reshape(2, -1) + 0.5) / 4 - 0.5
+    for row, wy in _linear_neighbors(y):
+        for col, wx in _linear_neighbors(x):
+            keep = (0 <= row) & (row < 4) & (0 <= col) & (col < 4)
+            yield np.flatnonzero(keep), 8 * (4 * row[keep] + col[keep]), (wx * wy)[keep]
+
+
+_SPATIAL_VOTES = tuple(_spatial_votes())
+
+
+def trilinear_histogram(mag, angle):
+    """Lowe (2004) §6.1. N×256 samples to N×128 bins, without normalization."""
+    n = len(mag)
+    offsets = 128 * np.arange(n)[:, None]
+    out = np.zeros(n * 128)
+    for direction, weight in _linear_neighbors(angle / 45.0):
+        bins = direction % 8 + offsets
+        vote = mag * weight
+        for ids, cells, spatial in _SPATIAL_VOTES:
+            # Off-grid votes are omitted rather than moved to the edge.
+            index = bins[:, ids] + cells
+            out += np.bincount(index.ravel(), (vote[:, ids] * spatial).ravel(),
+                               minlength=n * 128)
+    return out.reshape(n, 128)
+
+
+def describe(points, pyramid, *, scale_adaptive=False, trilinear=False, return_indices=False):
+    """간격과 기술자 빈 보간을 독립적으로 선택한다. 기본값은 고정 격자와 단일 빈이다."""
     desc = np.zeros((len(points), 128), np.float32)
-    v, u = np.mgrid[:16, :16].reshape(2, -1) - 7.5
+    grid = np.mgrid[:16, :16].reshape(2, -1) - 7.5
     for o, s in np.unique(points[:, 2:4].astype(int), axis=0):
         image = pyramid[o][s]
         h, w = image.shape
         x, y = points[:, :2].T / 2**o
+        # SIFT uses S+3 Gaussian images. Level 2 anchors the baseline step.
+        # Both orientation and descriptor grids are already in octave pixels.
+        step = 2 ** ((int(s) - 2) / (len(pyramid[o]) - 3)) if scale_adaptive else 1
+        v, u = grid * step
+        margin = int(np.ceil(7.5 * np.sqrt(2) * step))
         # 회전 후에도 네 모서리가 영상 안에 있는 점만 쓴다.
         ids = np.flatnonzero(
             (points[:, 2] == o)
             & (points[:, 3] == s)
-            & (x >= 11)
-            & (x <= w - 12)
-            & (y >= 11)
-            & (y <= h - 12)
+            & (x >= margin)
+            & (x <= w - 1 - margin)
+            & (y >= margin)
+            & (y <= h - 1 - margin)
         )
         gx, gy = gradient(image)
         for start in range(0, len(ids), 256):
@@ -52,7 +91,13 @@ def describe(points, pyramid):
                     a.reshape(-1, 4, 4, 4, 4).transpose(0, 1, 3, 2, 4).reshape(-1, 16)
                 )
 
-            desc[idx] = histogram(cells(mag), cells(angle - peak), 8).reshape(-1, 128)
+            if trilinear:
+                desc[idx] = trilinear_histogram(mag, angle - peak)
+            else:
+                desc[idx] = histogram(cells(mag), cells(angle - peak), 8).reshape(-1, 128)
     norm = np.linalg.norm(desc, axis=1)
     valid = norm > 0
-    return points[valid], desc[valid] / norm[valid, None]
+    result = points[valid], desc[valid] / norm[valid, None]
+    if return_indices:
+        return (*result, np.flatnonzero(valid))
+    return result

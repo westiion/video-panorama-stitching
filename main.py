@@ -83,7 +83,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--set", type=int, choices=[1, 2])
-    mode.add_argument("--experiment", choices=["E1a"], help="Set 1 검출기 비교 (조건 고정)")
+    mode.add_argument("--experiment", choices=["E1a", "E1b", "E2", "E3"], help="Set 1 비교 실험")
+    parser.add_argument("--stage", choices=["baseline", "scale-adaptive", "trilinear",
+                                           "ablation", "all"],
+                        help="E1b 평가 단계")
     parser.add_argument("--frames", type=Path)
     parser.add_argument("--detector", choices=["sift", "harris"], default="sift")
     parser.add_argument(
@@ -103,7 +106,34 @@ def main():
     parser.add_argument("--no-normalize", dest="normalize", action="store_false")
     parser.add_argument("--no-refit", dest="refit", action="store_false")
     args = vars(parser.parse_args())
-    if args.pop("experiment") == "E1a":
+    experiment, stage = args.pop("experiment"), args.pop("stage")
+    if experiment == "E1b":
+        if stage in (None, "all"):
+            from experiments.e1b_ablation import run_all as run
+        elif stage == "ablation":
+            from experiments.e1b_ablation import run
+        elif stage == "trilinear":
+            from experiments.e1b_trilinear import run
+        elif stage == "scale-adaptive":
+            from experiments.e1b_scale_adaptive import run
+        else:
+            from experiments.E1b import run
+
+        run()
+        return
+    if stage:
+        parser.error("--stage는 E1b 전용입니다")
+    if experiment == "E3":
+        from experiments.E3 import run
+
+        run()
+        return
+    if experiment == "E2":
+        from experiments.E2 import run
+
+        run()
+        return
+    if experiment == "E1a":
         from experiments.E1a import run
 
         run()
