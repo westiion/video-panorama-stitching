@@ -141,6 +141,19 @@ Set 1 인접 3쌍에서 SIFT V2, 거리비 0.6, 정규화와 재추정을 유지
 
 표본분산은 각 쌍 안에서 ddof=1로 구한다. 전체 표의 avg_*_var는 세 쌍의 분산을 동일 가중 평균한 값이다.
 
+## E5 Warping 비교
+
+```powershell
+python -m unittest experiments.test_e5
+python main.py --experiment E5
+```
+
+Set 1의 네 프레임에 SIFT V2, 거리비 0.6, 정규화와 재추정, RANSAC 500회·10 px·seed 0, 기준 Frame 1을 적용한다. 인접 H와 캔버스를 한 번 계산하고 네 방식에서 공유한다. 블렌딩 전 개별 프레임별 예상 영역 안에서만 Hole을 센다.
+
+[16개 결과](results/statistics/E5.csv) · [방식별 합계](results/statistics/E5_summary.csv) · [변환 행렬](results/statistics/E5_geometry.json) · [그림과 마스크](results/figures/E5/) · [분석](logs/E5.md)
+
+실행하면 E5 통계 및 이미지를 갱신한다. frames 안의 f3_D.png는 Frame 3의 D 결과다. 대응하는 f3_D_mask.png는 팔레트 인덱스 0 배경, 1 Hole, 2 영역 밖 채움, 3 영역 안 채움을 기록한다.
+
 ## 함수와 좌표
 
 run_pipeline은 BGR uint8 배열 목록을 받아 float32 파노라마와 bool 마스크를 반환한다. detector_params 딕셔너리로 검출 설정을 전달하고 descriptor 인자로 기본 describe와 동일한 인터페이스의 함수를 지정할 수 있다.

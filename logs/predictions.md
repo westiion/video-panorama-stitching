@@ -165,3 +165,34 @@ AI와의 검토를 통해 두 개선 기법의 역할과 예측 간 일관성을
 정확도와 계산 시간 사이의 균형을 고려하여 100회 / 3px를 최적 조건으로 예측하였다.
 
 AI와의 검토를 통해 분산 감소가 반드시 보장되지는 않는다는 점과 E2에서 확인한 이론적 필요 반복 횟수를 추가로 고려하여 500회 / 3px도 최적 조건의 후보로 포함하였다.
+
+## E5 Warping · 2026-12-16 실행 전
+
+### 예상 결과
+
+- Forward Warping에서 Inverse Warping보다 더 많은 Hole이 발생할 것으로 예상한다.
+- Forward Warping에 Bilinear Splatting을 적용하면 Hole 수가 감소할 것으로 예상하지만 일부 확대 영역에서는 Hole이 남을 수 있다.
+- Inverse Warping에서는 동일한 유효 영역과 경계 처리 기준을 적용할 경우 Nearest Neighbor와 Bilinear의 Hole 수 차이가 거의 없을 것으로 예상한다.
+- Forward Warping의 확대 영역에서 Hole이 증가할 것으로 예상한다.
+- Bilinear 적용 시 추가적인 가중치 계산으로 실행 시간이 증가할 것으로 예상한다.
+- Hole 수 및 시각적 이미지 품질을 종합적으로 고려할 때 Inverse + Bilinear가 가장 적합할 것으로 예상한다.
+
+### 예측 근거
+
+Forward Warping은 원본 픽셀을 목표 좌표에 할당하는 과정에서 픽셀 누락이 발생할 수 있으며, 이미지 확대 시 이러한 현상이 증가할 수 있다.
+
+Bilinear Splatting은 주변 목표 픽셀에 기여도를 분산하므로 일부 Hole을 채울 수 있지만 모든 Hole의 제거를 보장하지는 않는다.
+
+Inverse Warping은 목표 픽셀별로 원본 좌표를 계산하므로 동일한 유효 영역에서는 보간 방식에 따른 Hole 수 차이가 거의 없을 것으로 예상한다.
+
+Bilinear Interpolation은 주변 픽셀의 색상을 가중 평균하여 계단 현상을 완화할 수 있지만 계산량이 증가하며 일부 세부 정보가 흐려질 가능성도 있다.
+
+### AI 활용 기록
+
+학생은 최초 독립 예측에서 Forward Warping의 Hole 수가 더 많으며 Bilinear Splatting 적용 시 Hole 수가 기존과 유사할 것으로 예상하였다.
+
+Inverse Warping에서는 보간 방식에 따른 Hole 수 차이가 거의 없고, 확대 영역에서 Forward Warping의 Hole이 증가하며, Bilinear의 계산 시간이 증가할 것으로 예측하였다.
+
+AI와의 검토를 통해 Bilinear Splatting의 픽셀 기여도 분산이 일부 Hole을 채울 수 있다는 점을 추가로 고려하여 예측을 수정하였다.
+
+최종적으로 Inverse + Bilinear를 가장 적합한 조건으로 예상하였다.
