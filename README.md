@@ -196,6 +196,14 @@ python -m unittest experiments.test_e8
 
 원본 0과 240을 각각 기준으로 투영한다. 분모가 0을 통과하거나 불안정한 경우, 또는 2,400만 픽셀을 초과하면 워핑을 생략한다. [보고서](logs/E8.md) · [프레임별 CSV](results/statistics/E8.csv) · [집계 CSV](results/statistics/E8_summary.csv) · [결과 그림](results/figures/E8/)
 
+## E9 Parallax
+
+```bash
+python main.py --experiment E9
+```
+
+data/videos/set2.mov에서 60프레임 간격 및 마지막 장을 data/frames/E9에 추출한다. E7의 60 간격 CSV와 E8의 panorama_B.png를 Set 1 비교에 사용한다. [관찰 및 측정 기준](logs/E9.md) · [매칭](results/statistics/E9.csv) · [집계](results/statistics/E9_summary.csv) · [그림](results/figures/E9/)
+
 ## 함수와 좌표
 
 run_pipeline은 BGR uint8 배열 목록을 받아 float32 파노라마와 bool 마스크를 반환한다. detector_params 딕셔너리로 검출 설정을 전달하고 descriptor 인자로 기본 describe와 동일한 인터페이스의 함수를 지정할 수 있다.

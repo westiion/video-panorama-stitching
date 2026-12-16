@@ -1,0 +1,3 @@
+﻿dataset,frames,ref_index,reference,links,valid_links,inliers_mean,ratio_mean,width,height,pixels,panorama_success,status,total_s,extraction_s,diagnostic_s
+Set 1,9,4,240,8,8,546.625,0.9563571527413294,4886,1700,8306200,True,ok,32.06704200000058,,
+Set 2,10,5,300,9,9,367.22222222222223,0.5310021496616731,1869,806,1506414,True,ok,21.46402840000337,2.5513559999999416,0.4291587999978219
